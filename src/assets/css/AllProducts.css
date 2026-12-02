@@ -83,10 +83,11 @@
 .item-card {
   background: var(--ap-white);
   border-radius: 16px;
-  padding: 10px;
+  /* padding: 10px; */
   border: 1px solid #E5E7EB;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 8px 24px rgba(44, 44, 46, 0.06);
+  padding-bottom: 10px;
 }
 
 .item-card:hover {
@@ -96,7 +97,7 @@
 }
 
 .item-thumb {
-  height: 320px;
+  height: 300px;
   background: #f8fafc;
   border-radius: 12px;
   position: relative;
@@ -108,9 +109,9 @@
 }
 
 .item-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  width: 80%;
+  height: 90%;
+  object-fit: cover;
   transition: 0.6s transform;
 }
 
@@ -258,7 +259,7 @@
 
 .card-buy-btn {
   margin-top: 8px;
-  width: 100%;
+  width: 80%;
   border: none;
   border-radius: 10px;
   padding: 8px 10px;
@@ -384,6 +385,16 @@
   .item-thumb {
     height: 250px;
     border-radius: 12px;
+  }
+
+  .item-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .card-buy-btn {
+    width: 100%;
   }
   
   .item-details {
@@ -522,5 +533,6 @@
     padding: 8px 10px;
     font-size: 0.75rem;
     font-weight: 600;
+    width: 100%;
   }
 }
