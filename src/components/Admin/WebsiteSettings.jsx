@@ -15,13 +15,17 @@ const WebsiteSettings = () => {
     fetchSettings();
   }, []);
 
-  const STOREFRONT_CATEGORIES = ['logo', 'hero', 'contact', 'social', 'policies', 'general'];
+  const STOREFRONT_CATEGORIES = ['logo', 'hero', 'about', 'contact', 'social', 'policies', 'general'];
   const HIDDEN_CATEGORIES = new Set(['shipping', 'size_guide']);
 
   const hasStorefrontSettings = (rawData) =>
     STOREFRONT_CATEGORIES.some(
       (cat) => Array.isArray(rawData?.[cat]) && rawData[cat].length > 0
     );
+
+  // About keys are newer — seed them even when logo/hero already exist.
+  const needsAboutSeed = (rawData) =>
+    !Array.isArray(rawData?.about) || rawData.about.length === 0;
 
   const applySettings = (rawData) => {
     const filtered = Object.fromEntries(
@@ -53,13 +57,12 @@ const WebsiteSettings = () => {
           ? response.data
           : null;
 
-      // Production often only has shipping rows after first boot — that must
-      // still trigger initialize so logo/hero/contact appear.
-      if (rawData && hasStorefrontSettings(rawData)) {
+      // Seed logo/hero/about when missing (safe findOrCreate on backend).
+      if (rawData && hasStorefrontSettings(rawData) && !needsAboutSeed(rawData)) {
         applySettings(rawData);
       } else if (allowInit) {
         if (!silent) {
-          console.warn('WebsiteSettings: storefront settings missing, initializing…', response);
+          console.warn('WebsiteSettings: storefront/about settings missing, initializing…', response);
         }
         const initResponse = await websiteSettingsApi.initializeSettings();
         if (initResponse?.success) {
@@ -186,6 +189,31 @@ const WebsiteSettings = () => {
       );
     }
 
+    if (setting.type === 'textarea') {
+      return (
+        <div className="d-flex flex-column gap-2">
+          <textarea
+            className="form-control bg-white shadow-sm"
+            rows={4}
+            value={setting.value || ''}
+            onChange={(e) => handleTextChange(setting.id, e.target.value)}
+            disabled={isSaving}
+            placeholder={`Enter ${setting.description}`}
+          />
+          <button
+            type="button"
+            className="btn btn-dark align-self-end d-flex align-items-center gap-2"
+            style={{ backgroundColor: '#0f172a' }}
+            onClick={() => handleUpdateSetting(setting.id, setting.value)}
+            disabled={isSaving}
+          >
+            {isSaving ? <RefreshCw size={16} className="spinner-border spinner-border-sm border-0" /> : <Save size={16} />}
+            Save
+          </button>
+        </div>
+      );
+    }
+
     return (
       <div className="input-group shadow-sm">
         <input
@@ -244,7 +272,10 @@ const WebsiteSettings = () => {
                 <div className="row g-4">
                   {Array.isArray(categorySettings)
                     ? categorySettings.map((setting) => (
-                        <div key={setting?.id || `${category}-${Math.random()}`} className="col-lg-6">
+                        <div
+                          key={setting?.id || `${category}-${setting?.key || 'row'}`}
+                          className={setting?.type === 'textarea' || category === 'about' ? 'col-12' : 'col-lg-6'}
+                        >
                           <div className="setting-box p-3 rounded-3 border bg-light bg-opacity-10">
                             <div className="d-flex justify-content-between align-items-start mb-3">
                               <div>

@@ -274,17 +274,80 @@
     color: var(--ts-blue-deep);
 }
 
+/* --- Category product carousel (desktop: 3 visible) --- */
+.category-carousel {
+    --cat-gap: 20px;
+    --cat-visible: 3;
+    position: relative;
+    padding: 0 8px;
+}
+
+.category-carousel.has-arrows {
+    padding: 0 52px;
+}
+
+.category-carousel-viewport {
+    overflow: hidden;
+    width: 100%;
+}
+
+.category-carousel-track {
+    display: flex;
+    gap: var(--cat-gap);
+    transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
+}
+
+.category-carousel-slide {
+    flex: 0 0 calc((100% - (var(--cat-visible) - 1) * var(--cat-gap)) / var(--cat-visible));
+    max-width: calc((100% - (var(--cat-visible) - 1) * var(--cat-gap)) / var(--cat-visible));
+    min-width: 0;
+}
+
+.cat-carousel-arrow {
+    position: absolute;
+    top: 42%;
+    transform: translateY(-50%);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: none;
+    background: #ffffff;
+    color: #1f2937;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 6;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, color 0.25s ease;
+}
+
+.cat-carousel-arrow:hover {
+    background: var(--grad-electric);
+    color: var(--ts-white);
+    box-shadow: 0 10px 24px rgba(255, 90, 31, 0.28);
+    transform: translateY(-50%) scale(1.05);
+}
+
+.cat-carousel-arrow.cat-prev { left: 0; }
+.cat-carousel-arrow.cat-next { right: 0; }
+
 /* --- Professional Product Cards --- */
 .product-grid-modern {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 35px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 22px;
+}
+
+.category-carousel .item-card {
+    height: 100%;
 }
 
 .item-card {
     background: transparent !important;
     border-radius: 2px !important;
-    padding: 15px;
+    padding: 10px;
     border: 1px solid #E5E7EB;
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: 0 8px 24px rgba(44, 44, 46, 0.06);
@@ -292,13 +355,13 @@
 }
 
 .item-card:hover {
-    transform: translateY(-12px);
+    transform: translateY(-8px);
     box-shadow: var(--shadow-md);
     border-color: rgba(255, 90, 31, 0.25);
 }
 
 .item-thumb {
-    height: 350px;
+    height: 320px;
     background: transparent !important;
     border-radius: 2px !important;
     position: relative;
@@ -312,7 +375,7 @@
 .item-thumb img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     transition: 0.6s transform;
 }
 
@@ -338,12 +401,12 @@
 }
 
 .circle-btn {
-    width: 55px; height: 55px;
+    width: 42px; height: 42px;
     border-radius: 50%;
     border: none;
     background: var(--grad-electric);
     color: var(--ts-white);
-    font-size: 1.3rem;
+    font-size: 1rem;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -358,7 +421,7 @@
 }
 
 .item-details {
-    padding: 20px 8px 10px 8px;
+    padding: 12px 4px 6px 4px;
 }
 
 @media (max-width: 768px) {
@@ -408,7 +471,7 @@
 }
 
 .price-now {
-    font-size: 1.4rem;
+    font-size: 1.15rem;
     font-weight: 800;
     color: var(--ts-cyan);
     order: 2;
@@ -452,10 +515,10 @@
 }
 
 .item-name {
-    font-size: 1.2rem;
+    font-size: 1rem;
     font-weight: 700;
     color: var(--ts-white) !important;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -467,7 +530,7 @@
 } */
 
 .price-now {
-    font-size: 1.4rem;
+    font-size: 1.15rem;
     font-weight: 800;
     color: var(--ts-cyan);
 }
@@ -476,18 +539,19 @@
     color: #94a3b8;
     text-decoration: line-through;
     margin-left: 12px;
-    font-size: 0.95rem;
+    font-size: 0.85rem;
 }
 
 .card-buy-btn {
-    margin-top: 12px;
+    margin-top: 8px;
     width: 100%;
     border: none;
     border-radius: 10px;
-    padding: 10px 12px;
+    padding: 8px 10px;
     background: var(--grad-electric);
     color: var(--ts-white);
     font-weight: 700;
+    font-size: 0.9rem;
     transition: 0.3s;
 }
 

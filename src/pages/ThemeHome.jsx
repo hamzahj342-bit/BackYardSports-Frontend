@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -17,6 +17,204 @@ import { productPath, setPageSeo, injectJsonLd, removeJsonLd, SITE_NAME, SITE_UR
 import { discountPercent, effectivePrice, formatMoney, hasDiscount } from '../utils/pricing';
 
 import '../assets/css/ThemeHome.css';
+
+const DESKTOP_MIN = 992;
+const DESKTOP_VISIBLE = 3;
+const MOBILE_HOME_LIMIT = 4;
+
+const useIsDesktop = () => {
+    const [isDesktop, setIsDesktop] = useState(
+        () => typeof window !== 'undefined' && window.innerWidth >= DESKTOP_MIN
+    );
+
+    useEffect(() => {
+        const onResize = () => setIsDesktop(window.innerWidth >= DESKTOP_MIN);
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+    }, []);
+
+    return isDesktop;
+};
+
+const HomeProductCard = ({ product, onAddToCart, onOpenProduct }) => (
+    <div
+        className="item-card"
+        role="link"
+        tabIndex={0}
+        onClick={() => onOpenProduct(product)}
+        onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onOpenProduct(product);
+            }
+        }}
+    >
+        <div className="item-thumb">
+            <img
+                src={product.images?.[0] || product.image_url || '/src/assets/images/tshirt-img.png'}
+                alt={product.name}
+            />
+            {hasDiscount(product) && (
+                <div className="discount-badge-image">
+                    -{discountPercent(product)}%
+                </div>
+            )}
+            <div className="item-overlay">
+                <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onAddToCart(product); }}
+                    className="circle-btn"
+                >
+                    <FaShoppingCart />
+                </button>
+                <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onOpenProduct(product); }}
+                    className="circle-btn"
+                >
+                    <FaSearch />
+                </button>
+            </div>
+        </div>
+        <div className="item-details">
+            <h3 className="item-name">{product.name}</h3>
+            <div className="item-pricing">
+                {hasDiscount(product) ? (
+                    <>
+                        <span className="price-original">{formatMoney(product.price)}</span>
+                        <span className="price-now">{formatMoney(product.discount_price)}</span>
+                    </>
+                ) : (
+                    <span className="price-now">{formatMoney(product.price)}</span>
+                )}
+            </div>
+            <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onAddToCart(product); }}
+                className="card-buy-btn"
+            >
+                Add to Cart
+            </button>
+        </div>
+    </div>
+);
+
+const CategoryProducts = ({ products = [], onAddToCart, onOpenProduct }) => {
+    const isDesktop = useIsDesktop();
+    const [index, setIndex] = useState(0);
+    const [slideWidth, setSlideWidth] = useState(0);
+    const [gapPx, setGapPx] = useState(28);
+    const viewportRef = useRef(null);
+
+    const measure = useCallback(() => {
+        const viewport = viewportRef.current;
+        if (!viewport) return;
+        const styles = getComputedStyle(viewport.parentElement || viewport);
+        const gap = parseFloat(styles.getPropertyValue('--cat-gap')) || 28;
+        const width = (viewport.clientWidth - (DESKTOP_VISIBLE - 1) * gap) / DESKTOP_VISIBLE;
+        setGapPx(gap);
+        setSlideWidth(Math.max(0, width));
+    }, []);
+
+    useEffect(() => {
+        if (!isDesktop) return undefined;
+        measure();
+        const viewport = viewportRef.current;
+        const observer = typeof ResizeObserver !== 'undefined' && viewport
+            ? new ResizeObserver(() => measure())
+            : null;
+        if (observer && viewport) observer.observe(viewport);
+        window.addEventListener('resize', measure);
+        return () => {
+            if (observer) observer.disconnect();
+            window.removeEventListener('resize', measure);
+        };
+    }, [measure, products.length, isDesktop]);
+
+    useEffect(() => {
+        setIndex((prev) => {
+            const max = Math.max(0, products.length - DESKTOP_VISIBLE);
+            return Math.min(prev, max);
+        });
+    }, [products.length, isDesktop]);
+
+    if (!products.length) return null;
+
+    // Mobile/tablet: same as before — 2 per row, max 4 products
+    if (!isDesktop) {
+        return (
+            <div className="product-grid-modern">
+                {products.slice(0, MOBILE_HOME_LIMIT).map((product) => (
+                    <HomeProductCard
+                        key={product.id}
+                        product={product}
+                        onAddToCart={onAddToCart}
+                        onOpenProduct={onOpenProduct}
+                    />
+                ))}
+            </div>
+        );
+    }
+
+    const maxIndex = Math.max(0, products.length - DESKTOP_VISIBLE);
+    const showArrows = products.length > DESKTOP_VISIBLE;
+    const stepPx = slideWidth + gapPx;
+    const goPrev = () => setIndex((prev) => (prev <= 0 ? maxIndex : prev - 1));
+    const goNext = () => setIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
+
+    return (
+        <div
+            className={`category-carousel ${showArrows ? 'has-arrows' : ''}`}
+            style={{ '--cat-visible': DESKTOP_VISIBLE }}
+        >
+            {showArrows && (
+                <button
+                    type="button"
+                    className="cat-carousel-arrow cat-prev"
+                    onClick={goPrev}
+                    aria-label="Previous products"
+                >
+                    <FaChevronLeft />
+                </button>
+            )}
+
+            <div className="category-carousel-viewport" ref={viewportRef}>
+                <div
+                    className="category-carousel-track"
+                    style={{
+                        gap: `${gapPx}px`,
+                        transform: slideWidth ? `translateX(-${index * stepPx}px)` : 'translateX(0)',
+                    }}
+                >
+                    {products.map((product) => (
+                        <div
+                            key={product.id}
+                            className="category-carousel-slide"
+                            style={slideWidth ? { width: `${slideWidth}px`, flex: `0 0 ${slideWidth}px` } : undefined}
+                        >
+                            <HomeProductCard
+                                product={product}
+                                onAddToCart={onAddToCart}
+                                onOpenProduct={onOpenProduct}
+                            />
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {showArrows && (
+                <button
+                    type="button"
+                    className="cat-carousel-arrow cat-next"
+                    onClick={goNext}
+                    aria-label="Next products"
+                >
+                    <FaChevronRight />
+                </button>
+            )}
+        </div>
+    );
+};
 
 const ThemeHome = () => {
     const navigate = useNavigate();
@@ -167,9 +365,9 @@ const ThemeHome = () => {
 
                 const productsData = {};
                 for (const category of activeCategories) {
-                    const response = await themeApi.getProductsByCategory(category.id);
+                    const response = await themeApi.getProductsByCategory(category.id, { limit: 50 });
                     const products = response.products || response || [];
-                    productsData[category.id] = products.slice(0, 4);
+                    productsData[category.id] = Array.isArray(products) ? products : [];
                 }
                 setProductsByCategory(productsData);
             } catch (error) {
@@ -188,14 +386,6 @@ const ThemeHome = () => {
             price: effectivePrice(product)
         });
         toast.success(`${product.name} added to cart!`);
-    };
-
-    const handleBuyNow = (product) => {
-        addToCart({
-            ...product,
-            price: effectivePrice(product)
-        }, 1);
-        navigate('/checkout');
     };
 
     if (loading || heroSlides.length === 0) return (
@@ -287,69 +477,11 @@ const ThemeHome = () => {
                             <Link to={`/category/${category.id}`} className="view-link">Explore All</Link>
                         </div>
 
-                        <div className="product-grid-modern">
-                            {productsByCategory[category.id]?.map((product) => (
-                                <div
-                                  key={product.id}
-                                  className="item-card"
-                                  role="link"
-                                  tabIndex={0}
-                                  onClick={() => navigate(productPath(product))}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                      e.preventDefault();
-                                      navigate(productPath(product));
-                                    }
-                                  }}
-                                >
-                                    <div className="item-thumb">
-                                        <img src={product.images?.[0] || product.image_url || '/src/assets/images/tshirt-img.png'} alt={product.name} />
-                                        {/* Discount Badge on Image */}
-                                        {hasDiscount(product) && (
-                                            <div className="discount-badge-image">
-                                                -{discountPercent(product)}%
-                                            </div>
-                                        )}
-                                        <div className="item-overlay">
-                                            <button
-                                              type="button"
-                                              onClick={(e) => { e.stopPropagation(); handleAddToCart(product); }}
-                                              className="circle-btn"
-                                            >
-                                              <FaShoppingCart />
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={(e) => { e.stopPropagation(); navigate(productPath(product)); }}
-                                              className="circle-btn"
-                                            >
-                                              <FaSearch />
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div className="item-details">
-                                        <h3 className="item-name">{product.name}</h3>
-                                        <div className="item-pricing">
-                                            {hasDiscount(product) ? (
-                                                <>
-                                                    <span className="price-original">{formatMoney(product.price)}</span>
-                                                    <span className="price-now">{formatMoney(product.discount_price)}</span>
-                                                </>
-                                            ) : (
-                                                <span className="price-now">{formatMoney(product.price)}</span>
-                                            )}
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={(e) => { e.stopPropagation(); handleAddToCart(product); }}
-                                          className="card-buy-btn"
-                                        >
-                                          Add to Cart
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                        <CategoryProducts
+                            products={productsByCategory[category.id] || []}
+                            onAddToCart={handleAddToCart}
+                            onOpenProduct={(product) => navigate(productPath(product))}
+                        />
                     </div>
                 ))}
             </section>
