@@ -122,7 +122,7 @@
 .item-card {
   background: var(--ct-white);
   border-radius: 16px;
-  /* padding: 10px; */
+  padding: 10px 0 10px 0;
   padding-bottom: 10px;
   border: 1px solid #f1f5f9;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
@@ -148,7 +148,7 @@
 
 .item-thumb img {
   width: 80%;
-  height: 90%;
+  height: 100%;
   object-fit: cover;
   transition: 0.6s transform;
 }

@@ -355,8 +355,7 @@
 .item-card {
     background: transparent !important;
     border-radius: 2px !important;
-    /* padding: 10px; */
-    padding-bottom: 10px;
+    padding: 10px 0 10px 0;
     border: 1px solid #E5E7EB;
     transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s ease, border-color 0.4s ease;
     box-shadow: 0 8px 24px rgba(44, 44, 46, 0.06);
@@ -388,7 +387,7 @@
 
 .item-thumb img {
     width: 80%;
-    height: 90%;
+    height: 100%;
     object-fit: cover;
     transition: 0.6s transform;
 }
