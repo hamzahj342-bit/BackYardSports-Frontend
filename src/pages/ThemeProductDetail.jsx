@@ -681,7 +681,7 @@ const ThemeProductDetail = () => {
       <div className="container py-5">
         <div className="row g-5">
           {/* Images Section */}
-          <div className="col-lg-6">
+          <div className="col-lg-6 product-gallery-col">
             <div className="image-main-card">
               <div className="main-view-img">
                 <img 
@@ -689,10 +689,15 @@ const ThemeProductDetail = () => {
                   alt={product.name} className="img-fluid" 
                 />
               </div>
-              <div className="thumb-row mt-3 d-flex gap-2">
+              <div className="thumb-row mt-3">
                 {(product.images && product.images.length > 0 ? product.images : [product.image_url]).map((img, i) => (
-                  <img key={i} src={img} className={`thumb-img ${selectedImage === i ? 'active' : ''}`} 
-                  onClick={() => setSelectedImage(i)} />
+                  <img
+                    key={i}
+                    src={img}
+                    alt={`${product.name} thumbnail ${i + 1}`}
+                    className={`thumb-img ${selectedImage === i ? 'active' : ''}`}
+                    onClick={() => setSelectedImage(i)}
+                  />
                 ))}
               </div>
             </div>
