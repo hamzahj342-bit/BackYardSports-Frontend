@@ -225,7 +225,7 @@
 .discount-badge-image {
   position: absolute;
   top: 12px;
-  left: 12px;
+  left: 20px;
   background: var(--brand-gradient);
   color: white;
   font-size: 0.7rem;
