@@ -2,14 +2,12 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-    FaSearch, FaShoppingCart, FaTruck, FaShieldAlt, 
-    FaHeadset, FaArrowRight, FaStar, FaChevronLeft, FaChevronRight 
+    FaSearch, FaShoppingCart, FaChevronLeft, FaChevronRight 
 } from 'react-icons/fa';
 import { themeApi } from '../services/themeApi';
 import websiteSettingsApi from '../services/websiteSettingsApi';
 import toast from 'react-hot-toast';
 import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
 import SideDrawer from '../components/SideDrawer';
 import TopBar from '../components/TopBar'; 
 import ThemeFooter from '../components/ThemeFooter';
@@ -275,12 +273,14 @@ const ThemeHome = () => {
                         const imageSetting = heroSettings.find(s => s.key === `hero_slide_${i}`);
                         const titleSetting = heroSettings.find(s => s.key === `hero_title_${i}`);
                         const descSetting = heroSettings.find(s => s.key === `hero_description_${i}`);
+                        const linkSetting = heroSettings.find(s => s.key === `hero_link_${i}`);
                         
                         if (imageSetting && imageSetting.value) {
                             slides.push({
                                 image: imageSetting.value,
                                 title: titleSetting?.value || `Slide ${i}`,
-                                description: descSetting?.value || ''
+                                description: descSetting?.value || '',
+                                link: (linkSetting?.value || '').trim() || '/all-products',
                             });
                         }
                     }
@@ -363,13 +363,14 @@ const ThemeHome = () => {
                 const activeCategories = categoriesData.filter(cat => cat.is_active);
                 setCategories(activeCategories);
 
-                const productsData = {};
-                for (const category of activeCategories) {
-                    const response = await themeApi.getProductsByCategory(category.id, { limit: 50 });
-                    const products = response.products || response || [];
-                    productsData[category.id] = Array.isArray(products) ? products : [];
-                }
-                setProductsByCategory(productsData);
+                const productResults = await Promise.all(
+                    activeCategories.map(async (category) => {
+                        const response = await themeApi.getProductsByCategory(category.id, { limit: 50 });
+                        const products = response.products || response || [];
+                        return [category.id, Array.isArray(products) ? products : []];
+                    })
+                );
+                setProductsByCategory(Object.fromEntries(productResults));
             } catch (error) {
                 console.error('Error:', error);
                 toast.error('Failed to load products');
@@ -407,62 +408,74 @@ const ThemeHome = () => {
                 }}
             />
 
-            {/* --- HERO SECTION WITH ARROWS --- */}
-            <section className="hero-wrapper">
-                <div className="container position-relative">
-                    
-                    {/* Navigation Arrows */}
-                    <button className="slider-arrow prev-arrow" onClick={handlePrevSlide}>
-                        <FaChevronLeft />
-                    </button>
-                    <button className="slider-arrow next-arrow" onClick={handleNextSlide}>
-                        <FaChevronRight />
-                    </button>
-
-                    <div className="hero-grid">
-                        <div className="hero-info-col">
-                            <AnimatePresence mode="wait">
-                                <motion.div
-                                    key={currentSlide}
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -20 }}
-                                    transition={{ duration: 0.5 }}
-                                >
-                                    <span className="hero-tag">Premium Quality • Professional Grade</span>
-                                    <h1 className="hero-title">{heroSlides[currentSlide].title}</h1>
-                                    <p className="hero-desc">{heroSlides[currentSlide].description}</p>
-                                    <div className="hero-btns">
-                                        <Link to="/all-products" className="btn-main">Shop Now <FaArrowRight /></Link>
-                                        <Link to="/all-products" className="btn-sec">View Catalog</Link>
-                                    </div>
-                                </motion.div>
-                            </AnimatePresence>
-                        </div>
-
-                        <div className="hero-visual-col">
-                            <div className="image-frame">
-                                <motion.img 
-                                    key={currentSlide}
-                                    src={heroSlides[currentSlide].image}
-                                    initial={{ scale: 1.1, opacity: 0 }}
-                                    animate={{ scale: 1, opacity: 1 }}
-                                    transition={{ duration: 0.8 }}
-                                    className="hero-img"
+            {/* --- FULL-BLEED BANNER SLIDER (image only, clickable links) --- */}
+            <section className="hero-banner-slider" aria-label="Homepage banners">
+                <div className="hero-banner-track">
+                    <AnimatePresence mode="wait">
+                        {(() => {
+                            const slide = heroSlides[currentSlide];
+                            const link = (slide?.link || '/all-products').trim();
+                            const isExternal = /^https?:\/\//i.test(link);
+                            const bannerImg = (
+                                <motion.img
+                                    src={slide.image}
+                                    alt={slide.title || `Banner ${currentSlide + 1}`}
+                                    className="hero-banner-img"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 0.45 }}
+                                    loading={currentSlide === 0 ? 'eager' : 'lazy'}
+                                    fetchPriority={currentSlide === 0 ? 'high' : 'auto'}
                                 />
-                                <div className="floating-badge">
-                                    <FaStar /> <span>#1 in U.S</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div className="hero-dots">
+                            );
+
+                            if (isExternal) {
+                                return (
+                                    <a
+                                        key={currentSlide}
+                                        href={link}
+                                        className="hero-banner-link"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={slide.title || `Open banner ${currentSlide + 1}`}
+                                    >
+                                        {bannerImg}
+                                    </a>
+                                );
+                            }
+
+                            return (
+                                <Link
+                                    key={currentSlide}
+                                    to={link.startsWith('/') ? link : `/${link}`}
+                                    className="hero-banner-link"
+                                    aria-label={slide.title || `Open banner ${currentSlide + 1}`}
+                                >
+                                    {bannerImg}
+                                </Link>
+                            );
+                        })()}
+                    </AnimatePresence>
+                </div>
+
+                {heroSlides.length > 1 && (
+                    <div className="hero-banner-dots">
                         {heroSlides.map((_, i) => (
-                            <div key={i} className={`dot ${i === currentSlide ? 'active' : ''}`} onClick={() => setCurrentSlide(i)} />
+                            <button
+                                key={i}
+                                type="button"
+                                className={`hero-banner-dot ${i === currentSlide ? 'active' : ''}`}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setCurrentSlide(i);
+                                }}
+                                aria-label={`Go to banner ${i + 1}`}
+                            />
                         ))}
                     </div>
-                </div>
+                )}
             </section>
 
             {/* --- PRODUCTS SECTION --- */}
